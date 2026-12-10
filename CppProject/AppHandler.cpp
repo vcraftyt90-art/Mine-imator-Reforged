@@ -216,8 +216,16 @@ namespace CppProject
 		}
 		catch (const QString& ex)
 		{
-			new ErrorDialog(ex);
-			qApp->exit(1);
+			ReportFatalError(ex);
+		}
+		catch (const std::exception& ex)
+		{
+			ReportFatalError("Unexpected C++ exception during startup: " +
+				QString::fromLocal8Bit(ex.what()));
+		}
+		catch (...)
+		{
+			ReportFatalError("An unknown engine exception interrupted startup.");
 		}
 	}
 
@@ -314,6 +322,8 @@ namespace CppProject
 	void AppHandler::timerEvent(QTimerEvent* event)
 	{
 		stepTimer.stop();
+		if (fatalErrorReported)
+			return;
 		try
 		{
 

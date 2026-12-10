@@ -640,9 +640,9 @@ namespace CppProject
 		in >> sizeZ;
 		if (in.status() != QDataStream::Ok)
 			return false;
-		self->scenery_size = { (RealType)sizeX, (RealType)sizeY, (RealType)sizeZ };
 
 		// Load vertex buffers
+		QVector<IntType> loadedBufferIds;
 		for (IntType d = 0; d < e_block_depth_amount; d++)
 		for (IntType vb = 0; vb < e_block_vbuffer_amount; vb++)
 		{
@@ -650,15 +650,28 @@ namespace CppProject
 			if (in.status() != QDataStream::Ok)
 			{
 				vertex_delete_buffer(buffer->id);
+				for (IntType id : loadedBufferIds)
+					vertex_delete_buffer(id);
 				return false;
 			}
-			vertex_delete_buffer(self->block_vbuffer[d][vb]);
-			self->block_vbuffer[d][vb] = buffer->id;
+			loadedBufferIds.append(buffer->id);
 		}
 
-		if (in.status() != QDataStream::Ok)
+		if (in.status() != QDataStream::Ok || in.device()->bytesAvailable() != 0)
+		{
+			for (IntType id : loadedBufferIds)
+				vertex_delete_buffer(id);
 			return false;
+		}
 
+		IntType index = 0;
+		for (IntType d = 0; d < e_block_depth_amount; d++)
+		for (IntType vb = 0; vb < e_block_vbuffer_amount; vb++)
+		{
+			vertex_delete_buffer(self->block_vbuffer[d][vb]);
+			self->block_vbuffer[d][vb] = loadedBufferIds[index++];
+		}
+		self->scenery_size = { (RealType)sizeX, (RealType)sizeY, (RealType)sizeZ };
 		tmr.Print("Read block mesh cache");
 		return true;
 	}

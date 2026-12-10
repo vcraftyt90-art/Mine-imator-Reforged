@@ -174,8 +174,7 @@ namespace CppProject
 			if (err == Z_STREAM_END)
 				break;
 			else if (err != Z_OK ||
-				(previousInput == strm.avail_in && previousOutput == strm.avail_out) ||
-				(strm.avail_in == 0 && strm.avail_out > 0))
+				(previousInput == strm.avail_in && previousOutput == strm.avail_out))
 				return false;
 		}
 

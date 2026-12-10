@@ -24,6 +24,7 @@ namespace CppProject
 		Surface* swapchain[2] = { nullptr, nullptr };
 		IntType swapchainIndex = 0;
 		BoolType widgetRender = false;
+		BoolType initialized = false;
 		GLuint glVboId = 0;
 	};
 }

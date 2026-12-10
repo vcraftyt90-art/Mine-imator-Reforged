@@ -185,7 +185,7 @@ namespace CppProject
 	#if API_D3D11
 		try
 		{
-			if (surface && d3dSwapchain)
+			if (!App->fatalErrorReported && surface && d3dSwapchain)
 			{
 				surface->Resize(size());
 				releaseAndReset(d3dRTV);

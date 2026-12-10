@@ -17,6 +17,7 @@ namespace CppProject
 {
 	void GLWidget::initializeGL()
 	{
+		initialized = false;
 		try
 		{
 			GFX->Init();
@@ -30,6 +31,7 @@ namespace CppProject
 			swapchain[1] = new Surface;
 
 			QWidget::setAttribute(Qt::WA_TransparentForMouseEvents);
+			initialized = true;
 		}
 		catch (const QString& ex)
 		{
@@ -56,7 +58,7 @@ namespace CppProject
 
 	void GLWidget::paintGL()
 	{
-		if (!widgetRender)
+		if (!widgetRender || !initialized || App->fatalErrorReported)
 			return;
 
 		try
@@ -91,17 +93,20 @@ namespace CppProject
 		catch (const QString& ex)
 		{
 			App->ReportFatalError(ex);
+			initialized = false;
 			return;
 		}
 		catch (const std::exception& ex)
 		{
 			App->ReportFatalError("Unexpected C++ exception during OpenGL rendering: " +
 				QString::fromLocal8Bit(ex.what()));
+			initialized = false;
 			return;
 		}
 		catch (...)
 		{
 			App->ReportFatalError("An unknown engine exception interrupted OpenGL rendering.");
+			initialized = false;
 			return;
 		}
 	}
