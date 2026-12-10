@@ -13,6 +13,7 @@
 #include "Render/TexturePage.hpp"
 #include "Render/VertexBufferRenderer.hpp"
 
+#include <exception>
 #include <QDesktopWidget>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -74,9 +75,19 @@ namespace CppProject
 			DEBUG("Starting Mine-imator");
 			DEBUG("Mine-imator version " + mineimator_version_full + " (" + mineimator_version_date + ")");
 		#if OS_WINDOWS
-			BOOL is64Bit;
-			IsWow64Process((HANDLE)qApp->applicationPid(), &is64Bit);
-			DEBUG("Platform: Windows " + QString(is64Bit ? "x64" : "x86"));
+			SYSTEM_INFO systemInfo = {};
+			GetNativeSystemInfo(&systemInfo);
+			QString platformArchitecture = "unknown";
+			switch (systemInfo.wProcessorArchitecture)
+			{
+				case PROCESSOR_ARCHITECTURE_AMD64: platformArchitecture = "x64"; break;
+				case PROCESSOR_ARCHITECTURE_INTEL: platformArchitecture = "x86"; break;
+				case PROCESSOR_ARCHITECTURE_ARM: platformArchitecture = "ARM"; break;
+			#ifdef PROCESSOR_ARCHITECTURE_ARM64
+				case PROCESSOR_ARCHITECTURE_ARM64: platformArchitecture = "ARM64"; break;
+			#endif
+			}
+			DEBUG("Platform: Windows " + platformArchitecture);
 		#ifdef _WIN64
 			DEBUG("Executable: 64-bit");
 		#else
@@ -91,8 +102,13 @@ namespace CppProject
 			DEBUG("working_directory: " + gmlGlobal::working_directory);
 			DEBUG("user_directory: " + user_directory_get());
 			DEBUG("DPI: " + NumStr(qApp->desktop()->logicalDpiX()));
-			omp_set_num_threads(std::min(omp_get_max_threads(), OPENMP_MAX_THREADS));
-			DEBUG("OpenMP max threads: " + NumStr(omp_get_max_threads()));
+			IntType workerThreads = std::max(1, std::min({
+				omp_get_max_threads(),
+				omp_get_num_procs() - 1,
+				OPENMP_MAX_THREADS
+			}));
+			omp_set_num_threads((int)workerThreads);
+			DEBUG("OpenMP worker threads: " + NumStr(workerThreads));
 
 			// Create temporary folder
 		#if OS_WINDOWS
@@ -285,6 +301,8 @@ namespace CppProject
 	void AppHandler::timerEvent(QTimerEvent* event)
 	{
 		stepTimer.stop();
+		try
+		{
 
 		// Debug
 		if (keyboard_check_pressed(vk_f6) && dev_mode)
@@ -352,10 +370,9 @@ namespace CppProject
 				mainWindow->close();
 				return;
 			}
-			catch (const QString& ex)
+			catch (const QString&)
 			{
-				new ErrorDialog(ex);
-				qApp->exit(1);
+				throw;
 			}
 
 			GFX->SubmitBatch();
@@ -425,6 +442,27 @@ namespace CppProject
 		// Schedule next step
 		fpsTimer.Reset();
 		stepTimer.start(1000.0 / gmlGlobal::room_speed, this);
+		}
+		catch (const QString& ex)
+		{
+			Printer::Line("[FATAL ERROR] " + ex);
+			new ErrorDialog(ex);
+			qApp->exit(1);
+		}
+		catch (const std::exception& ex)
+		{
+			QString message = "Unexpected C++ exception: " + QString::fromLocal8Bit(ex.what());
+			Printer::Line("[FATAL ERROR] " + message);
+			new ErrorDialog(message);
+			qApp->exit(1);
+		}
+		catch (...)
+		{
+			QString message = "An unknown engine exception interrupted the frame loop.";
+			Printer::Line("[FATAL ERROR] " + message);
+			new ErrorDialog(message);
+			qApp->exit(1);
+		}
 	}
 
 	IntType AppHandler::GetMsec() const

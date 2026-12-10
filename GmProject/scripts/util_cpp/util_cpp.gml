@@ -4,6 +4,12 @@ function is_cpp()
 	return false;
 }
 
+/// CppSeparate BoolType graphics_is_software_renderer()
+function graphics_is_software_renderer()
+{
+	return false;
+}
+
 /// CppSeparate void log_message(StringType text)
 function log_message(text)
 {

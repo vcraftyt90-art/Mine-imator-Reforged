@@ -159,6 +159,16 @@ function settings_startup()
 	languages_load()
 	interface_update_instant()
 	
+	// Prefer low-end settings when Direct3D had to use software rendering.
+	// An explicit user-selected mode still takes precedence.
+	if (setting_performance_mode = -1 && setting_performance_detected = -1 && graphics_is_software_renderer())
+	{
+		setting_performance_detected = 1
+		setting_performance_score = -1
+		settings_save()
+		log("Performance: software renderer detected; low-end mode enabled")
+	}
+
 	// Performance mode never configured and never tested: the checker runs
 	// its detection once, automatically, when the interface is up
 	perf_autodetect_pending = (setting_performance_mode = -1 && setting_performance_detected = -1)

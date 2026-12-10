@@ -410,6 +410,7 @@
         "get_save_filename_ext": { "return": "string", "args": [ "string", "string", "string", "string" ] },
         "gml_pragma": { "return": "void", "varArgs": true },
         "gml_release_mode": { "return": "void", "args": [ "bool" ] },
+        "graphics_is_software_renderer": { "return": "bool", "args": [] },
         "gpu_get_blendmode": { "return": "int", "args": [] },
         "gpu_get_cullmode": { "return": "int", "args": [] },
         "gpu_get_tex_filter": { "return": "bool", "args": [] },

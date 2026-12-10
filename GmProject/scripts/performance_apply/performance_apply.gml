@@ -28,7 +28,7 @@ function performance_test_start(visible)
 		// app does not survive the test (weak GPU driver), the next
 		// start goes straight to low-end mode instead of re-running the
 		// test and crashing again
-		perf_test_warmup = 10
+		perf_test_warmup = 3
 		perf_test_duration = 60
 		
 		if (setting_performance_detected = -1)

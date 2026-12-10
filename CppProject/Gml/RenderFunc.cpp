@@ -353,6 +353,15 @@ namespace CppProject
 		return true;
 	}
 
+	BoolType graphics_is_software_renderer()
+	{
+	#if API_D3D11
+		return GFX->d3dSoftwareFallback;
+	#else
+		return false;
+	#endif
+	}
+
 	void surface_copy(IntType dest, IntType x, IntType y, IntType src)
 	{
 		surface_set_target(dest);

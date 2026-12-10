@@ -170,6 +170,7 @@ namespace CppProject
 		QHash<IntType, D3D11_BLEND> d3dBlendColorMap;
 		QHash<IntType, D3D11_BLEND> d3dBlendAlphaMap;
 		IDXGIFactory* dxgiFactory = nullptr;
+		BoolType d3dSoftwareFallback = false;
 		QVector<ID3D11RenderTargetView*> d3dMrtRTVs;
 		ID3D11DepthStencilView* d3dMrtDSV = nullptr;
 	#else

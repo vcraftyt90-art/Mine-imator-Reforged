@@ -33,18 +33,61 @@ namespace CppProject
 		creationFlags |= D3D11_CREATE_DEVICE_DEBUG;
 	#endif
 
-		D3DCheckError(D3D11CreateDevice(
-			0, D3D_DRIVER_TYPE_HARDWARE,
-			0, creationFlags,
-			featureLevels, ARRAYSIZE(featureLevels),
-			D3D11_SDK_VERSION, &d3dDevice,
-			0, &d3dContext
-		));
+		D3D_FEATURE_LEVEL actualFeatureLevel = D3D_FEATURE_LEVEL_10_0;
+		auto createDevice = [&](D3D_DRIVER_TYPE driverType, UINT flags)
+		{
+			return D3D11CreateDevice(
+				nullptr, driverType, nullptr, flags,
+				featureLevels, ARRAYSIZE(featureLevels),
+				D3D11_SDK_VERSION, &d3dDevice,
+				&actualFeatureLevel, &d3dContext
+			);
+		};
+		auto clearDevice = [&]()
+		{
+			releaseAndReset(d3dContext);
+			releaseAndReset(d3dDevice);
+		};
+
+		HRESULT hr = createDevice(D3D_DRIVER_TYPE_HARDWARE, creationFlags);
+		if (FAILED(hr) && (creationFlags & D3D11_CREATE_DEVICE_DEBUG))
+		{
+			clearDevice();
+			hr = createDevice(D3D_DRIVER_TYPE_HARDWARE,
+				creationFlags & ~D3D11_CREATE_DEVICE_DEBUG);
+		}
+
+		if (FAILED(hr))
+		{
+			_com_error hardwareError(hr);
+			DEBUG("Hardware Direct3D 11 device unavailable: " +
+				QString(hardwareError.ErrorMessage()));
+			clearDevice();
+			hr = createDevice(D3D_DRIVER_TYPE_WARP,
+				creationFlags & ~D3D11_CREATE_DEVICE_DEBUG);
+			if (SUCCEEDED(hr))
+			{
+				d3dSoftwareFallback = true;
+				WARNING("Using Direct3D WARP software rendering; performance may be limited");
+			}
+		}
+
+		if (FAILED(hr) || !d3dDevice || !d3dContext)
+		{
+			_com_error deviceError(hr);
+			FATAL("Could not create a Direct3D 11 device (hardware or WARP): " +
+				QString(deviceError.ErrorMessage()));
+		}
+
+		DEBUG("Direct3D feature level: 0x" +
+			QString::number(static_cast<unsigned int>(actualFeatureLevel), 16));
 
 		// Enable debugger
 	#if DEBUG_MODE
 		ID3D11Debug* debugger = nullptr;
-		D3DCheckError(d3dDevice->QueryInterface(__uuidof(ID3D11Debug), (void**)&debugger));
+		HRESULT debuggerResult = d3dDevice->QueryInterface(__uuidof(ID3D11Debug), (void**)&debugger);
+		if (FAILED(debuggerResult))
+			DEBUG("Direct3D debug layer unavailable");
 		if (debugger)
 		{
 			ID3D11InfoQueue* d3dInfoQueue = nullptr;

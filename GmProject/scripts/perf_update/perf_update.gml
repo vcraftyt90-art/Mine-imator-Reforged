@@ -76,7 +76,16 @@ function perf_update()
 					perf_test_measured++
 				}
 				
-				if (perf_test_measured >= perf_test_duration)
+				// Stop the automatic benchmark once its average is already
+				// below the normal-mode threshold. Slow devices should not
+				// have to endure the full stress test just to select low-end
+				// mode; the user-triggered test still runs to completion.
+				if (!perf_test_visible && perf_test_measured >= 5 && perf_test_ms / perf_test_measured >= 1000 / perf_score_normal)
+				{
+					log("Performance: automatic test identified low-end performance early")
+					performance_test_finish()
+				}
+				else if (perf_test_measured >= perf_test_duration)
 					performance_test_finish()
 			}
 		}
