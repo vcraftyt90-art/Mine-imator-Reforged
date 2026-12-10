@@ -169,6 +169,10 @@ function settings_startup()
 		log("Performance: software renderer detected; low-end mode enabled")
 	}
 
+	// Auto mode starts from the saved verdict but remains free to adapt
+	// preview quality as frame times change during the session.
+	perf_adaptive_low_end = (setting_performance_mode = -1 && setting_performance_detected = 1)
+
 	// Performance mode never configured and never tested: the checker runs
 	// its detection once, automatically, when the interface is up
 	perf_autodetect_pending = (setting_performance_mode = -1 && setting_performance_detected = -1)

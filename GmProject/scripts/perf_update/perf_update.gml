@@ -31,6 +31,43 @@ function perf_update()
 		perf_ms_worst = worst
 		perf_ms = perf_ms_sum / perf_frame_max
 		perf_fps = 1000 / max(0.01, perf_ms)
+
+		// In automatic mode, lower preview render cost only after sustained
+		// slow frames, and restore it after sustained headroom. Waiting for
+		// a full rolling window avoids reacting to startup and one-off work.
+		if (setting_performance_mode = -1 && perf_frame_count >= perf_frame_max &&
+			perf_test_state = 0 && window_state != "load_assets" &&
+			window_state != "new_assets" && window_state != "export_movie" &&
+			window_state != "export_image" && window_state != "world_import")
+		{
+			if (perf_ms >= 1000 / 30)
+			{
+				perf_adaptive_slow_windows++
+				perf_adaptive_fast_windows = 0
+				if (!perf_adaptive_low_end && perf_adaptive_slow_windows >= 12)
+				{
+					perf_adaptive_low_end = true
+					perf_adaptive_slow_windows = 0
+					log("Performance: sustained slow frames; reducing preview render cost")
+				}
+			}
+			else if (perf_ms <= 1000 / 50)
+			{
+				perf_adaptive_fast_windows++
+				perf_adaptive_slow_windows = 0
+				if (perf_adaptive_low_end && perf_adaptive_fast_windows >= 60)
+				{
+					perf_adaptive_low_end = false
+					perf_adaptive_fast_windows = 0
+					log("Performance: sustained frame-time headroom; restoring preview render quality")
+				}
+			}
+			else
+			{
+				perf_adaptive_slow_windows = 0
+				perf_adaptive_fast_windows = 0
+			}
+		}
 	}
 	
 	// First run (no saved performance mode): detect automatically once the

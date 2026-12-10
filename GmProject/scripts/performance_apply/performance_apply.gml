@@ -35,6 +35,7 @@ function performance_test_start(visible)
 		{
 			setting_performance_detected = 1
 			setting_performance_score = -1
+			perf_adaptive_low_end = true
 			settings_save()
 			log("Performance: provisional low-end mode until the detection test finishes")
 		}
@@ -71,6 +72,7 @@ function performance_test_cancel()
 	{
 		setting_performance_detected = 1
 		setting_performance_score = -1
+		perf_adaptive_low_end = true
 		settings_save()
 	}
 	
@@ -109,6 +111,7 @@ function performance_test_finish()
 	perf_autodetect_pending = false
 	setting_performance_detected = perf_test_verdict
 	setting_performance_score = floor(perf_test_score)
+	perf_adaptive_low_end = (setting_performance_mode = -1 && perf_test_verdict = 1)
 	settings_save()
 	
 	// The visible test shows its result in the popup; the invisible

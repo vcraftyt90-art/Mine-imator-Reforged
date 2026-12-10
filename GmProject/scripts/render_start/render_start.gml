@@ -95,6 +95,30 @@ function render_start()
 		render_exposure = project_render_exposure
 		render_gamma = project_render_gamma
 	}
+
+	// In automatic/low-end mode, skip the most expensive viewport passes.
+	// Keep offline output and explicitly selected render passes unchanged.
+	if (performance_low_end() && window_state != "export_movie" &&
+		window_state != "export_image" && render_pass = e_render_pass.COMBINED)
+	{
+		render_ssao = false
+		render_shadows = false
+		render_indirect = false
+		render_reflections = false
+		render_depth_normals = false
+		render_glow = false
+		render_glow_falloff = false
+		render_camera_bloom = false
+		render_camera_lens_dirt = false
+		render_camera_lens_dirt_bloom = false
+		render_camera_lens_dirt_glow = false
+		render_camera_dof = false
+		render_camera_color_correction = false
+		render_camera_grain = false
+		render_camera_vignette = false
+		render_camera_ca = false
+		render_camera_distort = false
+	}
 	
 	// Argument overwrites size
 	if (argument_count > 2)
