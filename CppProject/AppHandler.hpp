@@ -44,6 +44,9 @@ namespace CppProject
 		// Runs once per frame and runs the app logic and drawing to the opened widgets.
 		void timerEvent(QTimerEvent* event) override;
 
+		// Reports an unrecoverable engine error and exits the application.
+		void ReportFatalError(const QString& message);
+
 		// Gets the amount of milliseconds since the application started.
 		IntType GetMsec() const;
 
@@ -81,6 +84,7 @@ namespace CppProject
 
 		QBasicTimer stepTimer;
 		BoolType blocked = false;
+		BoolType fatalErrorReported = false;
 
 		Timer randomizeTimer;
 		IntType startTime = 0;

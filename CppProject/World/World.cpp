@@ -274,7 +274,8 @@ namespace CppProject
 			return false;
 
 		QByteArray bytesRaw;
-		Gzip::Decompress(levelsDat, bytesRaw);
+		if (!Gzip::Decompress(levelsDat, bytesRaw))
+			return false;
 
 		// Get save info
 		SaveInfo info;
@@ -316,7 +317,13 @@ namespace CppProject
 			{
 				NbtCompound* spawn = data->Compound("spawn");
 				Heap<int32_t>& spawnPos = spawn->IntArray("pos");
-				info.spawnPos = { (RealType)spawnPos[0], (RealType)spawnPos[1], (RealType)spawnPos[2] };
+				if (spawnPos.Size() >= 3)
+					info.spawnPos = { (RealType)spawnPos[0], (RealType)spawnPos[1], (RealType)spawnPos[2] };
+				else
+				{
+					WARNING("Invalid spawn position in " + levelsDat.QStr());
+					info.spawnPos = { 0, 80, 0 };
+				}
 			}
 			else if ((data->GetType("SpawnX") == TAG_INT))
 				info.spawnPos = { (RealType)data->Int("SpawnX"), (RealType)data->Int("SpawnY"), (RealType)data->Int("SpawnZ") };
@@ -328,6 +335,9 @@ namespace CppProject
 			auto loadPlayerData = [&info](NbtCompound* player) {
 				QVector<NbtDouble*> playerPos = player->List<NbtType::TAG_DOUBLE, NbtDouble>("Pos");
 				QVector<NbtFloat*> playerRot = player->List<NbtType::TAG_FLOAT, NbtFloat>("Rotation");
+				if (playerPos.size() < 3 || playerRot.size() < 2)
+					throw QString("Player position or rotation data is incomplete");
+
 				info.playerPos = { (RealType)playerPos[0]->value, (RealType)playerPos[1]->value, (RealType)playerPos[2]->value };
 				info.playerRot = { -(RealType)playerRot[1]->value, mod_fix(180 - (RealType)playerRot[0]->value, 360), 0.0 };
 
@@ -350,7 +360,16 @@ namespace CppProject
 
 			// Load player
 			if (data->HasKey("Player"))
-				loadPlayerData(data->Compound("Player"));
+			{
+				try
+				{
+					loadPlayerData(data->Compound("Player"));
+				}
+				catch (const QString& error)
+				{
+					WARNING("Ignoring invalid player data in " + levelsDat.QStr() + ": " + error);
+				}
+			}
 
 			else
 			{
@@ -368,15 +387,26 @@ namespace CppProject
 				if (!playerFiles.isEmpty())
 				{
 					QByteArray playerBytesRaw;
-					Gzip::Decompress(playerFiles.first().absoluteFilePath(), playerBytesRaw);
-
-					NbtStream playerStream(playerBytesRaw, QHash<NbtType, QVector<StringType>>({
-						{ TAG_INT, { "Dimension" }},
-						{ TAG_STRING, { "Dimension" }},
-						{ TAG_LIST, { "Pos", "Rotation" }},
-						}));
-					NbtCompound playerData(playerStream);
-					loadPlayerData(&playerData);
+					QString playerFile = playerFiles.first().absoluteFilePath();
+					if (!Gzip::Decompress(playerFile, playerBytesRaw))
+						WARNING("Ignoring unreadable player data " + playerFile);
+					else
+					{
+						try
+						{
+							NbtStream playerStream(playerBytesRaw, QHash<NbtType, QVector<StringType>>({
+								{ TAG_INT, { "Dimension" }},
+								{ TAG_STRING, { "Dimension" }},
+								{ TAG_LIST, { "Pos", "Rotation" }},
+								}));
+							NbtCompound playerData(playerStream);
+							loadPlayerData(&playerData);
+						}
+						catch (const QString& error)
+						{
+							WARNING("Ignoring invalid player data " + playerFile + ": " + error);
+						}
+					}
 				}
 			}
 		}

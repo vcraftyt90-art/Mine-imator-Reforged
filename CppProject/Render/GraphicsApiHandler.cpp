@@ -191,9 +191,9 @@ namespace CppProject
 		ZeroMemory(&blendState, sizeof(D3D11_BLEND_DESC));
 		blendState.RenderTarget[0].BlendEnable = FALSE;
 		blendState.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
-		D3DDevice->CreateBlendState(&blendState, &d3dNoBlendState);
+		D3DCheckError(D3DDevice->CreateBlendState(&blendState, &d3dNoBlendState));
 		blendState.RenderTarget[0].RenderTargetWriteMask = 0;
-		D3DDevice->CreateBlendState(&blendState, &d3dNoColorState);
+		D3DCheckError(D3DDevice->CreateBlendState(&blendState, &d3dNoColorState));
 
 		// Load application resources
 		App->LoadResources();
@@ -206,12 +206,17 @@ namespace CppProject
 
 		_com_error err(result);
 		QString errMsg(err.ErrorMessage());
-		if (errMsg.contains("GetDeviceRemovedReason"))
+		if (D3DDevice)
 		{
-			_com_error removedErr(D3DDevice->GetDeviceRemovedReason());
-			errMsg = "GPU device instance suspended: " + QString(removedErr.ErrorMessage());
+			HRESULT removedReason = D3DDevice->GetDeviceRemovedReason();
+			if (FAILED(removedReason))
+			{
+				_com_error removedErr(removedReason);
+				errMsg += "\nDevice removal reason: " + QString(removedErr.ErrorMessage());
+			}
 		}
-		Printer::Fatal("Direct3D error: " + errMsg + "\nin " + func + ":" + NumStr(line));
+		Printer::Fatal("Direct3D error 0x" + QString::number((quint32)result, 16) + ": " +
+			errMsg + "\nin " + func + ":" + NumStr(line));
 
 		return true;
 	}

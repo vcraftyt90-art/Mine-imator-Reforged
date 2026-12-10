@@ -238,6 +238,19 @@ namespace CppProject
 		return qApp->exec();
 	}
 
+	void AppHandler::ReportFatalError(const QString& message)
+	{
+		if (fatalErrorReported)
+			return;
+		fatalErrorReported = true;
+		Printer::Line("[FATAL ERROR] " + message);
+		QTimer::singleShot(0, qApp, [message]()
+			{
+				new ErrorDialog(message);
+				qApp->exit(1);
+			});
+	}
+
 	void AppHandler::LoadResources()
 	{
 		if (prRenderer)
@@ -445,23 +458,17 @@ namespace CppProject
 		}
 		catch (const QString& ex)
 		{
-			Printer::Line("[FATAL ERROR] " + ex);
-			new ErrorDialog(ex);
-			qApp->exit(1);
+			ReportFatalError(ex);
 		}
 		catch (const std::exception& ex)
 		{
 			QString message = "Unexpected C++ exception: " + QString::fromLocal8Bit(ex.what());
-			Printer::Line("[FATAL ERROR] " + message);
-			new ErrorDialog(message);
-			qApp->exit(1);
+			ReportFatalError(message);
 		}
 		catch (...)
 		{
 			QString message = "An unknown engine exception interrupted the frame loop.";
-			Printer::Line("[FATAL ERROR] " + message);
-			new ErrorDialog(message);
-			qApp->exit(1);
+			ReportFatalError(message);
 		}
 	}
 

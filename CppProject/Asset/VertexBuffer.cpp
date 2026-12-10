@@ -5,17 +5,50 @@ namespace CppProject
 {
 	VertexBuffer::VertexBuffer(QDataStream& stream) : VertexBuffer()
 	{
-		qint64 numMeshes;
+		qint64 numMeshes = 0;
 		stream >> numMeshes;
+		if (stream.status() != QDataStream::Ok || numMeshes < 0 || !stream.device())
+		{
+			stream.setStatus(QDataStream::ReadCorruptData);
+			return;
+		}
+		qint64 headerBytesAvailable = stream.device()->bytesAvailable();
+		if (headerBytesAvailable < 0 ||
+			numMeshes > headerBytesAvailable / (2 * (qint64)sizeof(qint64)))
+		{
+			stream.setStatus(QDataStream::ReadCorruptData);
+			return;
+		}
 
 		for (IntType m = 0; m < numMeshes; m++)
 		{
-			qint64 numVert, numInd;
+			qint64 numVert = 0, numInd = 0;
 			stream >> numVert;
 			stream >> numInd;
+			if (stream.status() != QDataStream::Ok || numVert < 0 || numInd < 0)
+			{
+				stream.setStatus(QDataStream::ReadCorruptData);
+				return;
+			}
 
 			if (!numInd)
 				break;
+
+			qint64 remaining = stream.device()->bytesAvailable();
+			if (remaining < 0 || numVert > remaining / (qint64)sizeof(Vertex))
+			{
+				stream.setStatus(QDataStream::ReadCorruptData);
+				return;
+			}
+			qint64 vertexBytes = numVert * sizeof(Vertex);
+			remaining -= vertexBytes;
+			if (numVert == 0 || numInd % 3 != 0 ||
+				numInd > remaining / (qint64)sizeof(uint32_t))
+			{
+				stream.setStatus(QDataStream::ReadCorruptData);
+				return;
+			}
+			qint64 indexBytes = numInd * sizeof(uint32_t);
 
 			Mesh<>* mesh = new Mesh;
 			mesh->numVertices = numVert;
@@ -23,13 +56,31 @@ namespace CppProject
 
 			// Read vertices
 			mesh->vertexData.Alloc(mesh->numVertices);
-			if (stream.readRawData((char*)mesh->vertexData.data, (int)mesh->numVertices * sizeof(Vertex)) <= 0)
-				WARNING("readRawData error");
+			if (stream.readRawData((char*)mesh->vertexData.data, (int)vertexBytes) != vertexBytes)
+			{
+				delete mesh;
+				stream.setStatus(QDataStream::ReadCorruptData);
+				return;
+			}
 
 			// Read indices
 			mesh->indexData.Alloc(mesh->numIndices);
-			if (stream.readRawData((char*)mesh->indexData.data, (int)mesh->numIndices * sizeof(uint32_t)) <= 0)
-				WARNING("readRawData error");
+			if (stream.readRawData((char*)mesh->indexData.data, (int)indexBytes) != indexBytes)
+			{
+				delete mesh;
+				stream.setStatus(QDataStream::ReadCorruptData);
+				return;
+			}
+
+			for (IntType i = 0; i < mesh->numIndices; i++)
+			{
+				if (mesh->indexData[i] >= mesh->numVertices)
+				{
+					delete mesh;
+					stream.setStatus(QDataStream::ReadCorruptData);
+					return;
+				}
+			}
 
 			// Create mesh buffers
 			mesh->bounds = Bounds(mesh->vertexData);

@@ -117,8 +117,11 @@ namespace CppProject
 			return;
 
 		// Create copy of texture for reading
-		ID3D11Texture2D* stagingTex;
+		ID3D11Texture2D* stagingTex = nullptr;
 		ID3D11Texture2D* tex = color ? d3dColorTex : d3dDepthStencilTex;
+		if (!tex || !dst)
+			FATAL("Cannot copy framebuffer data from a missing texture or to a null destination");
+
 		D3D11_TEXTURE2D_DESC texDesc = {};
 		tex->GetDesc(&texDesc);
 		texDesc.Usage = D3D11_USAGE_STAGING;
@@ -128,18 +131,30 @@ namespace CppProject
 		D3DContext->CopyResource(stagingTex, tex);
 
 		D3D11_MAPPED_SUBRESOURCE texRes = {};
+		HRESULT mapResult = D3DContext->Map(stagingTex, 0, D3D11_MAP_READ, 0, &texRes);
+		if (FAILED(mapResult))
+		{
+			stagingTex->Release();
+			D3DCheckError(mapResult);
+			return;
+		}
+		if (!texRes.pData)
+		{
+			D3DContext->Unmap(stagingTex, 0);
+			stagingTex->Release();
+			FATAL("Direct3D mapped framebuffer data is null");
+		}
+
 		IntType rowSize = texDesc.Width * GetPixelSize(color);
-		D3DContext->Map(stagingTex, 0, D3D11_MAP_READ, 0, &texRes);
+		IntType destinationRowSize = size.width() * GetPixelSize(color);
 
-		// Size differs, clear destination
 		if (size.width() != texDesc.Width || size.height() != texDesc.Height)
-			memset(dst, 0, rowSize * size.height());
+			memset(dst, 0, destinationRowSize * size.height());
 
-		// Copy rows
-		for (IntType y = 0; y < texDesc.Height; y++)
-			memcpy(dst + y * rowSize,
+		for (IntType y = 0; y < std::min(size.height(), (IntType)texDesc.Height); y++)
+			memcpy(dst + y * destinationRowSize,
 				   (uchar*)texRes.pData + y * texRes.RowPitch,
-				   rowSize);
+				   std::min(rowSize, destinationRowSize));
 		D3DContext->Unmap(stagingTex, 0);
 		stagingTex->Release();
 	}

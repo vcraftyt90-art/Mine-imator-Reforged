@@ -9,6 +9,7 @@
 #include <QScreen>
 #include <QStyle>
 #include <QTimer>
+#include <exception>
 
 namespace CppProject
 {
@@ -151,10 +152,12 @@ namespace CppProject
 		GFX->SubmitBatch();
 		GFX->SetCulling(true);
 
-		d3dSwapchain->Present(0, 0);
+		HRESULT presentResult = d3dSwapchain->Present(0, 0);
 
 		// Restore blending
 		D3DContext->OMSetBlendState(prevState, blendFactor, 0xFFFFFFFF);
+		releaseAndReset(prevState);
+		D3DCheckError(presentResult);
 	#else
 		// Redo frame if blocked, otherwise flip swapchain index and schedule draw
 		if (!App->blocked)
@@ -180,20 +183,50 @@ namespace CppProject
 	void AppWindow::resizeEvent(QResizeEvent* event)
 	{
 	#if API_D3D11
-		surface->Resize(size());
-		releaseAndReset(d3dRTV);
+		try
+		{
+			if (surface && d3dSwapchain)
+			{
+				surface->Resize(size());
+				releaseAndReset(d3dRTV);
 
-		D3DCheckError(d3dSwapchain->ResizeBuffers(2, width(), height(), DXGI_FORMAT_B8G8R8A8_UNORM, 0));
+				D3DCheckError(d3dSwapchain->ResizeBuffers(2, width(), height(), DXGI_FORMAT_B8G8R8A8_UNORM, 0));
 
-		// Create RTV from window swapchain backbuffer
-		ID3D11Texture2D* backBufferTex = nullptr;
-		d3dSwapchain->GetBuffer(0, __uuidof(ID3D11Texture2D), (LPVOID*)&backBufferTex);
-		if (!backBufferTex)
-			FATAL("Could not get back buffer texture");
-		else
-			D3DCheckError(D3DDevice->CreateRenderTargetView(backBufferTex, NULL, &d3dRTV));
-		backBufferTex->Release();
+				// Create RTV from window swapchain backbuffer
+				ID3D11Texture2D* backBufferTex = nullptr;
+				HRESULT result = d3dSwapchain->GetBuffer(0, __uuidof(ID3D11Texture2D), (LPVOID*)&backBufferTex);
+				if (FAILED(result))
+				{
+					releaseAndReset(backBufferTex);
+					D3DCheckError(result);
+					return;
+				}
+				if (!backBufferTex)
+					FATAL("Could not get back buffer texture");
+
+				result = D3DDevice->CreateRenderTargetView(backBufferTex, nullptr, &d3dRTV);
+				backBufferTex->Release();
+				D3DCheckError(result);
+			}
+		}
+		catch (const QString& ex)
+		{
+			App->ReportFatalError(ex);
+			return;
+		}
+		catch (const std::exception& ex)
+		{
+			App->ReportFatalError("Unexpected C++ exception during window resize: " +
+				QString::fromLocal8Bit(ex.what()));
+			return;
+		}
+		catch (...)
+		{
+			App->ReportFatalError("An unknown engine exception interrupted window resizing.");
+			return;
+		}
 	#endif
+		QMainWindow::resizeEvent(event);
 	}
 
 	void AppWindow::closeEvent(QCloseEvent* event)

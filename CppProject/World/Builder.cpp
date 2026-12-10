@@ -599,10 +599,15 @@ namespace CppProject
 			QFile outFile(outName);
 			QFile tempFile(tempName);
 			AddPerms(tempFile);
-			Gzip::Compress(data, tempName);
+			if (!Gzip::Compress(data, tempName))
+			{
+				tempFile.remove();
+				return;
+			}
 			AddPerms(outFile);
 			outFile.remove();
-			tempFile.copy(outName);
+			if (!tempFile.copy(outName))
+				WARNING("Could not write block mesh cache " + outName);
 			tempFile.remove();
 			tmr.Print("Compress block mesh cache");
 		});
@@ -616,31 +621,43 @@ namespace CppProject
 	#endif
 		Timer tmr;
 		QByteArray data;
-		Gzip::Decompress(filename, data);
+		if (!Gzip::Decompress(filename, data))
+			return false;
 		tmr.Print("Unzip block mesh cache");
 		tmr.Reset();
 		QDataStream in(&data, QIODevice::ReadOnly);
 
 		// Check format
-		uchar format;
+		uchar format = 0;
 		in >> format;
-		if (format != BLOCK_MESH_CACHE_FORMAT)
+		if (in.status() != QDataStream::Ok || format != BLOCK_MESH_CACHE_FORMAT)
 			return false;
 
 		// Load size
-		qint64 sizeX, sizeY, sizeZ;
+		qint64 sizeX = 0, sizeY = 0, sizeZ = 0;
 		in >> sizeX;
 		in >> sizeY;
 		in >> sizeZ;
+		if (in.status() != QDataStream::Ok)
+			return false;
 		self->scenery_size = { (RealType)sizeX, (RealType)sizeY, (RealType)sizeZ };
 
 		// Load vertex buffers
 		for (IntType d = 0; d < e_block_depth_amount; d++)
 		for (IntType vb = 0; vb < e_block_vbuffer_amount; vb++)
 		{
+			VertexBuffer* buffer = new VertexBuffer(in);
+			if (in.status() != QDataStream::Ok)
+			{
+				vertex_delete_buffer(buffer->id);
+				return false;
+			}
 			vertex_delete_buffer(self->block_vbuffer[d][vb]);
-			self->block_vbuffer[d][vb] = (new VertexBuffer(in))->id;
+			self->block_vbuffer[d][vb] = buffer->id;
 		}
+
+		if (in.status() != QDataStream::Ok)
+			return false;
 
 		tmr.Print("Read block mesh cache");
 		return true;
