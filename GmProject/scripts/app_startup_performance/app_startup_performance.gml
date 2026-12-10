@@ -11,7 +11,8 @@ function app_startup_performance()
 	globalvar perf_test_ms, perf_test_worst, perf_test_score, perf_test_verdict;
 	globalvar perf_test_warmup, perf_test_duration, perf_score_normal;
 	globalvar perf_autodetect_pending, perf_test_surface;
-	globalvar perf_adaptive_low_end, perf_adaptive_slow_windows, perf_adaptive_fast_windows;
+	globalvar perf_adaptive_low_end, perf_adaptive_frame_count;
+	globalvar perf_adaptive_slow_windows, perf_adaptive_fast_windows;
 	
 	// Ring buffer with the frame times (ms) of the last two seconds
 	perf_frame_max = 120
@@ -40,6 +41,7 @@ function app_startup_performance()
 	perf_score_normal = 45
 	perf_test_surface = -1
 	perf_adaptive_low_end = false
+	perf_adaptive_frame_count = 0
 	perf_adaptive_slow_windows = 0
 	perf_adaptive_fast_windows = 0
 	

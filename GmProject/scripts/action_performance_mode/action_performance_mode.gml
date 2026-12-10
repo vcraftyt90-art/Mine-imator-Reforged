@@ -7,6 +7,7 @@ function action_performance_mode(mode)
 {
 	setting_performance_mode = mode
 	perf_adaptive_low_end = (mode = -1 && setting_performance_detected = 1)
+	perf_adaptive_frame_count = 0
 	perf_adaptive_slow_windows = 0
 	perf_adaptive_fast_windows = 0
 	settings_save()

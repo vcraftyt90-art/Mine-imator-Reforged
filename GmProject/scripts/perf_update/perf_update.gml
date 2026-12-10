@@ -17,6 +17,20 @@ function perf_update()
 	perf_frame_times[perf_frame_index] = ms
 	perf_frame_index = (perf_frame_index + 1) mod perf_frame_max
 	perf_frame_count++
+
+	var adaptive_eligible;
+	adaptive_eligible = setting_performance_mode = -1 && perf_test_state = 0 &&
+		window_state != "load_assets" && window_state != "new_assets" &&
+		window_state != "export_movie" && window_state != "export_image" &&
+		window_state != "world_import"
+	if (adaptive_eligible)
+		perf_adaptive_frame_count++
+	else
+	{
+		perf_adaptive_frame_count = 0
+		perf_adaptive_slow_windows = 0
+		perf_adaptive_fast_windows = 0
+	}
 	
 	// Live stats (average + worst), refreshed a few times per second
 	if (perf_frame_count mod 10 = 0)
@@ -35,10 +49,7 @@ function perf_update()
 		// In automatic mode, lower preview render cost only after sustained
 		// slow frames, and restore it after sustained headroom. Waiting for
 		// a full rolling window avoids reacting to startup and one-off work.
-		if (setting_performance_mode = -1 && perf_frame_count >= perf_frame_max &&
-			perf_test_state = 0 && window_state != "load_assets" &&
-			window_state != "new_assets" && window_state != "export_movie" &&
-			window_state != "export_image" && window_state != "world_import")
+		if (adaptive_eligible && perf_adaptive_frame_count >= perf_frame_max)
 		{
 			if (perf_ms >= 1000 / 30)
 			{
