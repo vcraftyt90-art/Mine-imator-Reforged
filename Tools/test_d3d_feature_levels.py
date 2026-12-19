@@ -10,7 +10,7 @@ SOURCE = ROOT / "CppProject" / "Render" / "GraphicsApiHandler.cpp"
 
 def read_feature_levels(source: str, variable: str) -> list[str]:
     match = re.search(
-        r"D3D_FEATURE_LEVEL\\s+" + re.escape(variable) + r"\\s*\\[\\]\\s*=\\s*\\{([^}]*)\\}",
+        r"D3D_FEATURE_LEVEL\s+" + re.escape(variable) + r"\s*\\[\\]\s*=\s*\\{([^}]*)\\}",
         source,
         re.S,
     )
@@ -35,7 +35,7 @@ class D3D11FeatureLevelTests(unittest.TestCase):
             read_feature_levels(self.source, "featureLevelsWithout11_1"),
             ["11_0", "10_1", "10_0"],
         )
-        self.assertRegex(self.source, r"if\\s*\\(result\\s*==\\s*E_INVALIDARG\\)")
+        self.assertRegex(self.source, r"if\s*\(result\s*==\s*E_INVALIDARG\)")
         self.assertIn("createDeviceWithRuntimeFallback", self.source)
 
     def test_hardware_debug_and_warp_fallbacks_are_preserved(self):
