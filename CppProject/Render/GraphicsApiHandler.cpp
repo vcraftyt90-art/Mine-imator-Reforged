@@ -26,19 +26,34 @@ namespace CppProject
 
 	void GraphicsApiHandler::Init()
 	{
-		// Create device
-		D3D_FEATURE_LEVEL featureLevels[] = { D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_0 };
+		// Prefer the highest feature level supported by the adapter. Intel HD
+		// Graphics 3000 reports FL 10_1, so requesting only 11_0/10_0 skipped
+		// the best level the hardware can provide.
+		D3D_FEATURE_LEVEL featureLevels[] = {
+			D3D_FEATURE_LEVEL_11_1,
+			D3D_FEATURE_LEVEL_11_0,
+			D3D_FEATURE_LEVEL_10_1,
+			D3D_FEATURE_LEVEL_10_0
+		};
+		// The Direct3D 11.0 runtime rejects an array containing 11_1 with
+		// E_INVALIDARG. Retry without 11_1 only for that specific HRESULT.
+		D3D_FEATURE_LEVEL featureLevelsWithout11_1[] = {
+			D3D_FEATURE_LEVEL_11_0,
+			D3D_FEATURE_LEVEL_10_1,
+			D3D_FEATURE_LEVEL_10_0
+		};
 		UINT creationFlags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
 	#if DEBUG_MODE
 		creationFlags |= D3D11_CREATE_DEVICE_DEBUG;
 	#endif
 
 		D3D_FEATURE_LEVEL actualFeatureLevel = D3D_FEATURE_LEVEL_10_0;
-		auto createDevice = [&](D3D_DRIVER_TYPE driverType, UINT flags)
+		auto createDevice = [&](D3D_DRIVER_TYPE driverType, UINT flags,
+			const D3D_FEATURE_LEVEL* requestedLevels, UINT requestedLevelCount)
 		{
 			return D3D11CreateDevice(
 				nullptr, driverType, nullptr, flags,
-				featureLevels, ARRAYSIZE(featureLevels),
+				requestedLevels, requestedLevelCount,
 				D3D11_SDK_VERSION, &d3dDevice,
 				&actualFeatureLevel, &d3dContext
 			);
@@ -48,12 +63,24 @@ namespace CppProject
 			releaseAndReset(d3dContext);
 			releaseAndReset(d3dDevice);
 		};
+		auto createDeviceWithRuntimeFallback = [&](D3D_DRIVER_TYPE driverType, UINT flags)
+		{
+			HRESULT result = createDevice(driverType, flags,
+				featureLevels, ARRAYSIZE(featureLevels));
+			if (result == E_INVALIDARG)
+			{
+				clearDevice();
+				result = createDevice(driverType, flags,
+					featureLevelsWithout11_1, ARRAYSIZE(featureLevelsWithout11_1));
+			}
+			return result;
+		};
 
-		HRESULT hr = createDevice(D3D_DRIVER_TYPE_HARDWARE, creationFlags);
+		HRESULT hr = createDeviceWithRuntimeFallback(D3D_DRIVER_TYPE_HARDWARE, creationFlags);
 		if (FAILED(hr) && (creationFlags & D3D11_CREATE_DEVICE_DEBUG))
 		{
 			clearDevice();
-			hr = createDevice(D3D_DRIVER_TYPE_HARDWARE,
+			hr = createDeviceWithRuntimeFallback(D3D_DRIVER_TYPE_HARDWARE,
 				creationFlags & ~D3D11_CREATE_DEVICE_DEBUG);
 		}
 
@@ -63,7 +90,7 @@ namespace CppProject
 			DEBUG("Hardware Direct3D 11 device unavailable: " +
 				QString(hardwareError.ErrorMessage()));
 			clearDevice();
-			hr = createDevice(D3D_DRIVER_TYPE_WARP,
+			hr = createDeviceWithRuntimeFallback(D3D_DRIVER_TYPE_WARP,
 				creationFlags & ~D3D11_CREATE_DEVICE_DEBUG);
 			if (SUCCEEDED(hr))
 			{
