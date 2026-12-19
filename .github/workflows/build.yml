@@ -68,6 +68,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: D3D11 feature-level negotiation regression
+        run: python3 Tools/test_d3d_feature_levels.py
+
       - name: Offline self-test (packaging round-trip + range logic)
         run: python3 Tools/fetch_minecraft_assets.py --self-test
 
