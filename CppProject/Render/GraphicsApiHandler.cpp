@@ -27,7 +27,13 @@ namespace CppProject
 	void GraphicsApiHandler::Init()
 	{
 		// Create device
-		D3D_FEATURE_LEVEL featureLevels[] = { D3D_FEATURE_LEVEL_11_0, D3D_FEATURE_LEVEL_10_0 };
+		// Preserve the highest capability supported by legacy Direct3D 10.1 GPUs
+		// (including Intel HD Graphics 3000) before falling back to feature level 10_0.
+		D3D_FEATURE_LEVEL featureLevels[] = {
+			D3D_FEATURE_LEVEL_11_0,
+			D3D_FEATURE_LEVEL_10_1,
+			D3D_FEATURE_LEVEL_10_0
+		};
 		UINT creationFlags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
 	#if DEBUG_MODE
 		creationFlags |= D3D11_CREATE_DEVICE_DEBUG;
