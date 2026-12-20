@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+* **Direct3D feature-level negotiation on legacy GPUs.** Request feature levels in descending order, include 10_1 for Intel HD Graphics 3000, and retry without 11_1 only when the runtime returns E_INVALIDARG.
+* **DXGI initialization error handling.** Initialize DXGI interface outputs to null, check every HRESULT before using returned interfaces, validate IDXGIAdapter::GetDesc, and release partial COM outputs on failure. This prevents renderer initialization from continuing with an invalid or uninitialized interface pointer.
+
 This repository carries mbanders' Mine-imator 2.0.2 Continuation Build forward
 under the Reforged identity. This changelog covers changes made on top of the
 Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
