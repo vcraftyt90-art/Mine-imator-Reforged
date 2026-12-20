@@ -54,8 +54,8 @@ class D3D11FeatureLevelTests(unittest.TestCase):
         self.assertIn("createDeviceWithRuntimeFallback", self.source)
 
     def test_dxgi_interfaces_are_initialized_and_guarded(self):
-        self.assertRegex(self.source, r"IDXGIDevice\\*\\s+dxgiDevice\\s*=\\s*nullptr")
-        self.assertRegex(self.source, r"IDXGIAdapter\\*\\s+dxgiAdapter\\s*=\\s*nullptr")
+        self.assertRegex(self.source, r"IDXGIDevice\*\s+dxgiDevice\s*=\s*nullptr")
+        self.assertRegex(self.source, r"IDXGIAdapter\*\s+dxgiAdapter\s*=\s*nullptr")
         self.assertIn("DXGI_ADAPTER_DESC adapterDesc = {};", self.source)
         self.assertIn("if (!dxgiDevice)", self.source)
         self.assertIn("if (!dxgiAdapter)", self.source)
