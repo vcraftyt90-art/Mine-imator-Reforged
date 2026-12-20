@@ -54,6 +54,12 @@ class D3D11FeatureLevelTests(unittest.TestCase):
         self.assertIn("D3DCheckError(factoryResult)", block)
         self.assertIn("dxgiDevice->Release();", block)
         self.assertIn("dxgiAdapter->Release();", block)
+        self.assertIn("if (!dxgiDevice)", block)
+        self.assertIn("if (!dxgiAdapter)", block)
+        self.assertIn("if (!dxgiFactory)", block)
+        self.assertIn("if (dxgiDevice) dxgiDevice->Release();", block)
+        self.assertIn("if (dxgiAdapter) dxgiAdapter->Release();", block)
+        self.assertIn("dxgiFactory->Release();", block)
 
     def test_hardware_debug_and_warp_fallbacks_are_preserved(self):
         self.assertIn("D3D_DRIVER_TYPE_HARDWARE", self.source)
