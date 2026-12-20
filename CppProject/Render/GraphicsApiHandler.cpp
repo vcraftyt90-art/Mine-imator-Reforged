@@ -102,8 +102,8 @@ namespace CppProject
 		if (FAILED(hr) || !d3dDevice || !d3dContext)
 		{
 			_com_error deviceError(hr);
-						clearDevice();
-FATAL("Could not create a Direct3D 11 device (hardware or WARP): " +
+			clearDevice();
+			FATAL("Could not create a Direct3D 11 device (hardware or WARP): " +
 				QString(deviceError.ErrorMessage()));
 		}
 
