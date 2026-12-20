@@ -38,6 +38,23 @@ class D3D11FeatureLevelTests(unittest.TestCase):
         self.assertRegex(self.source, r"if\s*\(result\s*==\s*E_INVALIDARG\)")
         self.assertIn("createDeviceWithRuntimeFallback", self.source)
 
+    def test_dxgi_interfaces_are_initialized_checked_and_released_on_failure(self):
+        start = self.source.index("// Get DXGI factory")
+        end = self.source.index("// Create sampler states", start)
+        block = self.source[start:end]
+        self.assertRegex(block, r"IDXGIDevice\*\s+dxgiDevice\s*=\s*nullptr")
+        self.assertRegex(block, r"IDXGIAdapter\*\s+dxgiAdapter\s*=\s*nullptr")
+        self.assertIn("HRESULT dxgiDeviceResult =", block)
+        self.assertIn("HRESULT dxgiAdapterResult =", block)
+        self.assertIn("HRESULT adapterDescResult = dxgiAdapter->GetDesc(&adapterDesc);", block)
+        self.assertIn("HRESULT factoryResult =", block)
+        self.assertIn("D3DCheckError(dxgiDeviceResult)", block)
+        self.assertIn("D3DCheckError(dxgiAdapterResult)", block)
+        self.assertIn("D3DCheckError(adapterDescResult)", block)
+        self.assertIn("D3DCheckError(factoryResult)", block)
+        self.assertIn("dxgiDevice->Release();", block)
+        self.assertIn("dxgiAdapter->Release();", block)
+
     def test_hardware_debug_and_warp_fallbacks_are_preserved(self):
         self.assertIn("D3D_DRIVER_TYPE_HARDWARE", self.source)
         self.assertIn("D3D_DRIVER_TYPE_WARP", self.source)
