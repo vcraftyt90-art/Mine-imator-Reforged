@@ -129,17 +129,61 @@ namespace CppProject
 		}
 	#endif
 
-		// Get DXGI factory
-		IDXGIDevice* dxgiDevice;
-		D3DCheckError(d3dDevice->QueryInterface(__uuidof(IDXGIDevice), (void**)&dxgiDevice));
-		IDXGIAdapter* dxgiAdapter;
-		D3DCheckError(dxgiDevice->GetAdapter(&dxgiAdapter));
+		// Get DXGI factory. Every COM result is checked before its output is used.
+		IDXGIDevice* dxgiDevice = nullptr;
+		HRESULT dxgiDeviceResult = d3dDevice->QueryInterface(__uuidof(IDXGIDevice), (void**)&dxgiDevice);
+		if (D3DCheckError(dxgiDeviceResult))
+		{
+			if (dxgiDevice) dxgiDevice->Release();
+			return;
+		}
+		if (!dxgiDevice)
+		{
+			FATAL("D3D11 returned a null DXGI device interface.");
+			return;
+		}
+
+		IDXGIAdapter* dxgiAdapter = nullptr;
+		HRESULT dxgiAdapterResult = dxgiDevice->GetAdapter(&dxgiAdapter);
 		dxgiDevice->Release();
-		DXGI_ADAPTER_DESC adapterDesc;
-		dxgiAdapter->GetDesc(&adapterDesc);
+		dxgiDevice = nullptr;
+		if (D3DCheckError(dxgiAdapterResult))
+		{
+			if (dxgiAdapter) dxgiAdapter->Release();
+			return;
+		}
+		if (!dxgiAdapter)
+		{
+			FATAL("DXGI device returned a null adapter interface.");
+			return;
+		}
+
+		DXGI_ADAPTER_DESC adapterDesc = {};
+		HRESULT adapterDescResult = dxgiAdapter->GetDesc(&adapterDesc);
+		if (D3DCheckError(adapterDescResult))
+		{
+			dxgiAdapter->Release();
+			return;
+		}
 		DEBUG("Graphics device: " + QString::fromStdWString(adapterDesc.Description));
-		D3DCheckError(dxgiAdapter->GetParent(__uuidof(IDXGIFactory), (void**)&dxgiFactory));
+
+		HRESULT factoryResult = dxgiAdapter->GetParent(__uuidof(IDXGIFactory), (void**)&dxgiFactory);
 		dxgiAdapter->Release();
+		dxgiAdapter = nullptr;
+		if (D3DCheckError(factoryResult))
+		{
+			if (dxgiFactory)
+			{
+				dxgiFactory->Release();
+				dxgiFactory = nullptr;
+			}
+			return;
+		}
+		if (!dxgiFactory)
+		{
+			FATAL("DXGI adapter returned a null factory interface.");
+			return;
+		}
 
 		// Create sampler states
 		D3D11_SAMPLER_DESC sampDesc = {};
