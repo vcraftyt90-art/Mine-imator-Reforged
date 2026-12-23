@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+* **Direct3D feature-level negotiation on legacy GPUs.** The D3D11 device
+  request tries feature levels 11_1, 11_0, 10_1 and 10_0 in descending order,
+  retrying without 11_1 when the older Direct3D runtime rejects it.
+  This lets hardware that supports Direct3D 10.1 (such as the Intel HD
+  Graphics 3000 identified in the HD3000 Studio target diagnostics) use its
+  highest supported feature level instead of being limited to 10_0 because
+  10_1 was omitted from the request array. The 10_0 fallback remains intact.
+
+
 This repository carries mbanders' Mine-imator 2.0.2 Continuation Build forward
 under the Reforged identity. This changelog covers changes made on top of the
 Continuation Build 1.0.15 Alpha 1 base (2026-08-19).
