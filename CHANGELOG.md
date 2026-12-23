@@ -5,7 +5,8 @@
 ### Fixes
 
 * **Direct3D feature-level negotiation on legacy GPUs.** The D3D11 device
-  request now tries feature levels 11_0, 10_1 and 10_0 in descending order.
+  request tries feature levels 11_1, 11_0, 10_1 and 10_0 in descending order,
+  retrying without 11_1 when the older Direct3D runtime rejects it.
   This lets hardware that supports Direct3D 10.1 (such as the Intel HD
   Graphics 3000 identified in the HD3000 Studio target diagnostics) use its
   highest supported feature level instead of being limited to 10_0 because
